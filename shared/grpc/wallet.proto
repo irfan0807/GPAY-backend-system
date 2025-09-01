@@ -1,0 +1,71 @@
+syntax = "proto3";
+
+package wallet;
+
+service WalletService {
+  rpc GetWallet(GetWalletRequest) returns (WalletResponse);
+  rpc CreateWallet(CreateWalletRequest) returns (WalletResponse);
+  rpc UpdateBalance(UpdateBalanceRequest) returns (WalletResponse);
+  rpc CheckBalance(CheckBalanceRequest) returns (BalanceResponse);
+  rpc FreezeWallet(FreezeWalletRequest) returns (StatusResponse);
+}
+
+message GetWalletRequest {
+  string user_id = 1;
+}
+
+message CreateWalletRequest {
+  string user_id = 1;
+  string currency = 2;
+}
+
+message UpdateBalanceRequest {
+  string user_id = 1;
+  double amount = 2;
+  string operation = 3; // "add" or "subtract"
+  string reference = 4;
+}
+
+message CheckBalanceRequest {
+  string user_id = 1;
+}
+
+message FreezeWalletRequest {
+  string user_id = 1;
+  string reason = 2;
+}
+
+message WalletResponse {
+  string id = 1;
+  string user_id = 2;
+  double balance = 3;
+  string currency = 4;
+  string status = 5;
+  Limits limits = 6;
+  repeated Card linked_cards = 7;
+  string created_at = 8;
+  string updated_at = 9;
+}
+
+message BalanceResponse {
+  double balance = 1;
+  string currency = 2;
+}
+
+message StatusResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message Limits {
+  double daily = 1;
+  double monthly = 2;
+  double transaction = 3;
+}
+
+message Card {
+  string id = 1;
+  string last4 = 2;
+  string brand = 3;
+  bool is_default = 4;
+}

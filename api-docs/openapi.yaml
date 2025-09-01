@@ -1,0 +1,368 @@
+openapi: 3.0.3
+info:
+  title: Payment System API
+  description: Comprehensive payment system backend API
+  version: 1.0.0
+  contact:
+    name: Payment System Team
+    email: support@payment-system.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: https://api.payment-system.com/api/v1
+    description: Production server
+  - url: http://localhost:3000/api/v1
+    description: Development server
+
+security:
+  - BearerAuth: []
+
+paths:
+  /auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: User login
+      description: Authenticate user with email and password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: user@example.com
+                password:
+                  type: string
+                  minLength: 8
+                  example: securepassword123
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+                  accessToken:
+                    type: string
+                  refreshToken:
+                    type: string
+        '401':
+          description: Invalid credentials
+        '429':
+          description: Too many requests
+
+  /auth/register:
+    post:
+      tags:
+        - Authentication
+      summary: User registration
+      description: Register a new user account
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - phone
+                - firstName
+                - lastName
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                phone:
+                  type: string
+                  minLength: 10
+                firstName:
+                  type: string
+                  minLength: 1
+                lastName:
+                  type: string
+                  minLength: 1
+                password:
+                  type: string
+                  minLength: 8
+      responses:
+        '201':
+          description: Registration successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+                  accessToken:
+                    type: string
+                  refreshToken:
+                    type: string
+        '409':
+          description: User already exists
+
+  /payments/initiate:
+    post:
+      tags:
+        - Payments
+      summary: Initiate payment
+      description: Create a new payment transaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - amount
+                - currency
+                - description
+                - paymentMethodId
+              properties:
+                amount:
+                  type: number
+                  minimum: 0.01
+                  example: 99.99
+                currency:
+                  type: string
+                  length: 3
+                  example: USD
+                description:
+                  type: string
+                  example: "Online purchase"
+                paymentMethodId:
+                  type: string
+                  example: "pm_1234567890"
+                recipientId:
+                  type: string
+                  example: "user123"
+      responses:
+        '202':
+          description: Payment initiated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  transaction:
+                    $ref: '#/components/schemas/Transaction'
+                  message:
+                    type: string
+        '400':
+          description: Invalid request data
+        '401':
+          description: Authentication required
+
+  /wallets:
+    get:
+      tags:
+        - Wallet
+      summary: Get user wallet
+      description: Retrieve wallet information for authenticated user
+      responses:
+        '200':
+          description: Wallet information
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  wallet:
+                    $ref: '#/components/schemas/Wallet'
+        '404':
+          description: Wallet not found
+
+    post:
+      tags:
+        - Wallet
+      summary: Create wallet
+      description: Create a new wallet for the user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                currency:
+                  type: string
+                  length: 3
+                  default: USD
+      responses:
+        '201':
+          description: Wallet created successfully
+        '409':
+          description: Wallet already exists
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "507f1f77bcf86cd799439011"
+        email:
+          type: string
+          format: email
+          example: "user@example.com"
+        phone:
+          type: string
+          example: "+1234567890"
+        firstName:
+          type: string
+          example: "John"
+        lastName:
+          type: string
+          example: "Doe"
+        isVerified:
+          type: boolean
+          example: true
+        isActive:
+          type: boolean
+          example: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    Wallet:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        balance:
+          type: number
+          minimum: 0
+          example: 1250.50
+        currency:
+          type: string
+          example: "USD"
+        status:
+          type: string
+          enum: [active, suspended, closed]
+          example: "active"
+        limits:
+          type: object
+          properties:
+            daily:
+              type: number
+              example: 10000
+            monthly:
+              type: number
+              example: 50000
+            transaction:
+              type: number
+              example: 5000
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    Transaction:
+      type: object
+      properties:
+        id:
+          type: string
+        transactionId:
+          type: string
+          example: "txn_1234567890"
+        userId:
+          type: string
+        type:
+          type: string
+          enum: [payment, transfer, refund, deposit, withdrawal]
+          example: "payment"
+        status:
+          type: string
+          enum: [pending, processing, completed, failed, cancelled]
+          example: "pending"
+        amount:
+          type: number
+          minimum: 0
+          example: 99.99
+        currency:
+          type: string
+          example: "USD"
+        fee:
+          type: number
+          minimum: 0
+          example: 2.90
+        netAmount:
+          type: number
+          example: 97.09
+        description:
+          type: string
+          example: "Online purchase"
+        createdAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+
+  responses:
+    UnauthorizedError:
+      description: Authentication information is missing or invalid
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+                example: "Invalid or expired token"
+
+    ValidationError:
+      description: Request validation failed
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+                example: "Validation failed"
+              details:
+                type: array
+                items:
+                  type: string
+
+    InternalServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+                example: "Internal server error"

@@ -1,0 +1,230 @@
+# Payment System GraphQL Schema
+
+type User {
+  id: ID!
+  email: String!
+  phone: String!
+  firstName: String!
+  lastName: String!
+  isVerified: Boolean!
+  isActive: Boolean!
+  profile: UserProfile!
+  createdAt: String!
+  updatedAt: String!
+}
+
+type UserProfile {
+  avatar: String
+  address: Address
+  preferences: UserPreferences!
+}
+
+type Address {
+  street: String!
+  city: String!
+  state: String!
+  country: String!
+  zipCode: String!
+}
+
+type UserPreferences {
+  notifications: Boolean!
+  twoFactorAuth: Boolean!
+  biometric: Boolean!
+}
+
+type Wallet {
+  id: ID!
+  userId: String!
+  balance: Float!
+  currency: String!
+  status: WalletStatus!
+  limits: WalletLimits!
+  linkedCards: [PaymentCard!]!
+  linkedBankAccounts: [BankAccount!]!
+  createdAt: String!
+  updatedAt: String!
+}
+
+enum WalletStatus {
+  ACTIVE
+  SUSPENDED
+  CLOSED
+}
+
+type WalletLimits {
+  daily: Float!
+  monthly: Float!
+  transaction: Float!
+}
+
+type PaymentCard {
+  id: String!
+  last4: String!
+  brand: String!
+  isDefault: Boolean!
+  expiryMonth: Int!
+  expiryYear: Int!
+}
+
+type BankAccount {
+  id: String!
+  bankName: String!
+  accountNumber: String!
+  routingNumber: String!
+  isDefault: Boolean!
+}
+
+type Transaction {
+  id: ID!
+  transactionId: String!
+  userId: String!
+  type: TransactionType!
+  status: TransactionStatus!
+  amount: Float!
+  currency: String!
+  fee: Float!
+  netAmount: Float!
+  description: String!
+  metadata: TransactionMetadata
+  participants: TransactionParticipants
+  createdAt: String!
+  updatedAt: String!
+  completedAt: String
+}
+
+enum TransactionType {
+  PAYMENT
+  TRANSFER
+  REFUND
+  DEPOSIT
+  WITHDRAWAL
+}
+
+enum TransactionStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+type TransactionMetadata {
+  merchantId: String
+  orderId: String
+  paymentMethodId: String
+  failureReason: String
+  processingTime: Int
+}
+
+type TransactionParticipants {
+  sender: Participant
+  receiver: Participant
+}
+
+type Participant {
+  id: String!
+  type: ParticipantType!
+}
+
+enum ParticipantType {
+  USER
+  MERCHANT
+  SYSTEM
+}
+
+# Queries
+type Query {
+  # User queries
+  getCurrentUser: User
+  getUser(id: ID!): User
+
+  # Wallet queries
+  getWallet: Wallet
+  getWalletBalance: BalanceResponse!
+
+  # Transaction queries
+  getTransactions(limit: Int = 20, offset: Int = 0): [Transaction!]!
+  getTransaction(id: ID!): Transaction
+  getTransactionsByType(type: TransactionType!, limit: Int = 20): [Transaction!]!
+  getTransactionsByStatus(status: TransactionStatus!, limit: Int = 20): [Transaction!]!
+}
+
+# Mutations
+type Mutation {
+  # User mutations
+  updateUser(id: ID!, input: UpdateUserInput!): User!
+  updateUserPreferences(input: UserPreferencesInput!): User!
+
+  # Wallet mutations
+  createWallet(currency: String = "USD"): Wallet!
+  addFunds(amount: Float!, paymentMethodId: String!): Wallet!
+  addPaymentCard(cardToken: String!, isDefault: Boolean = false): PaymentCard!
+  addBankAccount(input: BankAccountInput!): BankAccount!
+
+  # Payment mutations
+  initiatePayment(input: PaymentInput!): Transaction!
+  processRefund(transactionId: String!, amount: Float): Transaction!
+  cancelTransaction(transactionId: String!): Transaction!
+}
+
+# Subscriptions
+type Subscription {
+  transactionUpdates(userId: ID!): Transaction!
+  walletUpdates(userId: ID!): Wallet!
+  notificationUpdates(userId: ID!): Notification!
+}
+
+# Input types
+input UpdateUserInput {
+  firstName: String
+  lastName: String
+  phone: String
+  address: AddressInput
+}
+
+input AddressInput {
+  street: String!
+  city: String!
+  state: String!
+  country: String!
+  zipCode: String!
+}
+
+input UserPreferencesInput {
+  notifications: Boolean
+  twoFactorAuth: Boolean
+  biometric: Boolean
+}
+
+input PaymentInput {
+  amount: Float!
+  currency: String = "USD"
+  description: String!
+  paymentMethodId: String!
+  recipientId: String
+}
+
+input BankAccountInput {
+  bankName: String!
+  accountNumber: String!
+  routingNumber: String!
+  isDefault: Boolean = false
+}
+
+# Response types
+type BalanceResponse {
+  balance: Float!
+  currency: String!
+}
+
+type Notification {
+  id: ID!
+  userId: String!
+  type: String!
+  title: String!
+  message: String!
+  data: String
+  read: Boolean!
+  createdAt: String!
+}
